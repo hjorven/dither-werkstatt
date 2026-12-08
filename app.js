@@ -3,6 +3,8 @@
   'use strict';
 
   const $ = (s) => document.querySelector(s);
+  const I18N = window.DW_I18N;
+  const t = I18N.t;
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
   // Eine Zelle ist 8 × 16 Einheiten groß (Verhältnis einer Monospace-Schrift).
@@ -392,16 +394,16 @@
       pushUndo(); adjusting = true;
       convert();
       if (!isDemo) fitZoom();
-      $('#imgNote').textContent = isDemo ? 'Beispielbild geladen. Öffne ein eigenes Bild oder zeichne los.' : `Bild: ${name}`;
+      setNote(isDemo ? 'img.noteDemo' : 'img.noteFile', { name });
       if (done) done();
     };
-    img.onerror = () => toast('Das Bild konnte nicht gelesen werden.');
+    img.onerror = () => toast(t('toast.readError'));
     img.src = src;
   }
   function loadFile(file) {
-    if (!file || !/^image\//.test(file.type)) { toast('Bitte eine Bilddatei wählen.'); return; }
+    if (!file || !/^image\//.test(file.type)) { toast(t('toast.notImage')); return; }
     const url = URL.createObjectURL(file);
-    loadImageFrom(url, file.name || 'Bild', false);
+    loadImageFrom(url, file.name || t('img.fallbackName'), false);
   }
 
   // Beispielbild: beleuchtete Kugel mit Ring auf einem Sockel
@@ -657,11 +659,7 @@
     stage.classList.toggle('pan', t === 'pan');
     stage.classList.toggle('text', t === 'text');
     if (t !== 'text') { cursor = null; kbd.blur(); }
-    const hints = {
-      pen: 'Ziehen zum Zeichnen', erase: 'Ziehen zum Radieren', line: 'Ziehen für eine Linie', rect: 'Ziehen für ein Rechteck',
-      fill: 'Tippen füllt die Fläche', text: 'Tippen setzt den Cursor, dann schreiben', pick: 'Tippen übernimmt das Zeichen', pan: 'Ziehen verschiebt die Ansicht',
-    };
-    $('#stHint').textContent = hints[t] || '';
+    $('#stHint').textContent = t ? I18N.t('hint.' + t) : '';
     drawOverlay();
     savePrefs();
   }
@@ -670,8 +668,8 @@
     $$('[data-brush]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.brush === b)));
     const [sx, sy] = gridOf(S.set);
     $('#brushNote').textContent = b === 'dot'
-      ? `Punkt setzt einzelne Rasterpunkte im Zeichensatz ${SETS[S.set].name} (${sx} × ${sy} pro Zeichen).`
-      : 'Zeichen setzt das gewählte Zeichen in ganze Zellen.';
+      ? t('brush.noteDot', { set: t('set.' + S.set), sx, sy })
+      : t('brush.noteChar');
     $('#chars').classList.toggle('off', b === 'dot');
     savePrefs();
   }
@@ -696,7 +694,7 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'set'; b.dataset.set = key; b.setAttribute('role', 'radio');
       b.innerHTML = `<b></b><i></i>`;
-      b.querySelector('b').textContent = s.name;
+      b.querySelector('b').textContent = t('set.' + key);
       b.querySelector('i').textContent = s.sample;
       b.addEventListener('click', () => setSet(key));
       box.appendChild(b);
@@ -708,7 +706,7 @@
     for (const c of PALETTE) {
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.c = c; b.setAttribute('role', 'radio');
-      b.title = `Zeichen ${c}`;
+      b.title = t('char.title', { c });
       if (QUAD_INDEX[c] !== undefined || SHADES[c]) {
         // Blockzeichen selbst zeichnen, damit sie unabhängig von der Schrift gleich aussehen
         const k = document.createElement('canvas');
@@ -724,18 +722,20 @@
   }
 
   const PRESETS = [
-    ['Nacht', '#e9ebfb', '#10112c'],
-    ['Kobalt', '#ffffff', '#2424ff'],
-    ['Papier', '#14152e', '#f1eee4'],
-    ['Terminal', '#6dff8a', '#07110a'],
-    ['Bernstein', '#ffb000', '#140c00'],
-    ['Magenta', '#ff2e93', '#0e0718'],
+    ['preset.night', '#e9ebfb', '#10112c'],
+    ['preset.cobalt', '#ffffff', '#2424ff'],
+    ['preset.paper', '#14152e', '#f1eee4'],
+    ['preset.terminal', '#6dff8a', '#07110a'],
+    ['preset.amber', '#ffb000', '#140c00'],
+    ['preset.magenta', '#ff2e93', '#0e0718'],
   ];
   function buildPresets() {
     const box = $('#presets');
-    PRESETS.forEach(([name, f, b]) => {
+    PRESETS.forEach(([key, f, b]) => {
       const el = document.createElement('button');
+      const name = t(key);
       el.type = 'button'; el.title = name; el.setAttribute('role', 'radio'); el.setAttribute('aria-label', name);
+      el.dataset.name = key;
       el.style.setProperty('--f', f); el.style.setProperty('--b', b);
       el.dataset.f = f; el.dataset.b = b;
       el.addEventListener('click', () => setColors(f, b));
@@ -796,13 +796,13 @@
     const g = blankGrid(nc * nr);
     for (let r = 0; r < Math.min(nr, S.rows); r++) for (let c = 0; c < Math.min(nc, S.cols); c++) g[r * nc + c] = S.grid[r * S.cols + c];
     S.cols = nc; S.rows = nr; S.grid = g; image = null; adjusting = false;
-    $('#imgNote').textContent = 'Auch per Ziehen und Ablegen oder Einfügen (Strg+V).';
+    setNote('img.noteDefault');
     layout(); syncSizeInputs(); scheduleSave();
   });
   $('#clear').addEventListener('click', () => {
     pushUndo();
     S.grid = blankGrid(S.cols * S.rows); image = null; adjusting = false;
-    $('#imgNote').textContent = 'Leere Leinwand. Mit Zurück kommt das Bild wieder.';
+    setNote('img.noteCleared');
     redrawAll(); scheduleSave();
   });
 
@@ -848,12 +848,12 @@
   }
   const stamp = () => 'dither-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
   $('#copyTxt').addEventListener('click', async () => {
-    const t = asText();
-    try { await navigator.clipboard.writeText(t); toast('Text kopiert.'); }
+    const text = asText();
+    try { await navigator.clipboard.writeText(text); toast(t('toast.copied')); }
     catch (e) {
       const ta = document.createElement('textarea');
-      ta.value = t; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast('Text kopiert.'); } catch (_) { toast('Kopieren nicht möglich, nutze .txt.'); }
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(t('toast.copied')); } catch (_) { toast(t('toast.copyFailed')); }
       ta.remove();
     }
   });
@@ -930,9 +930,9 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
 
   // ---------- Status, Hinweise ----------
   function updateStatus(p) {
-    $('#stSize').textContent = `${S.cols} × ${S.rows} Zeichen`;
-    $('#stSet').textContent = SETS[S.set].name;
-    $('#stPos').textContent = p && p.inside ? `Spalte ${p.c + 1}, Zeile ${p.r + 1}` : '–';
+    $('#stSize').textContent = t('status.size', { cols: S.cols, rows: S.rows });
+    $('#stSet').textContent = t('set.' + S.set);
+    $('#stPos').textContent = p && p.inside ? t('status.pos', { c: p.c + 1, r: p.r + 1 }) : '–';
   }
   let toastTimer = 0;
   function toast(msg) {
@@ -1008,7 +1008,32 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
     return ok;
   }
 
+  // ---------- Sprache ----------
+  // Hinweis unter "Bild" merkt sich Schluessel + Parameter, damit er beim Umschalten mitwechselt.
+  let noteKey = 'img.noteDefault', noteParams = null;
+  function setNote(key, params) {
+    noteKey = key; noteParams = params || null;
+    $('#imgNote').textContent = t(key, noteParams);
+  }
+  function applyLanguage() {
+    I18N.apply();
+    $$('.set').forEach((b) => { b.querySelector('b').textContent = t('set.' + b.dataset.set); });
+    $$('#chars button').forEach((b) => { b.title = t('char.title', { c: b.dataset.c }); });
+    $$('#presets button').forEach((b) => { const n = t(b.dataset.name); b.title = n; b.setAttribute('aria-label', n); });
+    $('#langBtn').lang = I18N.getLang() === 'de' ? 'en' : 'de';
+    setNote(noteKey, noteParams);
+    $('#stHint').textContent = I18N.t('hint.' + S.tool);
+    setBrush(S.brush);
+    updateStatus();
+  }
+  $('#langBtn').addEventListener('click', () => {
+    I18N.setLang(I18N.getLang() === 'de' ? 'en' : 'de');
+    applyLanguage();
+  });
+
   // ---------- Start ----------
+  I18N.apply();
+  $('#langBtn').lang = I18N.getLang() === 'de' ? 'en' : 'de';
   buildSets();
   buildChars();
   buildPresets();
@@ -1023,7 +1048,7 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
   $('#zoomLabel').textContent = Math.round(S.zoom * 100) + ' %';
   layout();
   updateHistoryButtons();
-  if (restored) $('#imgNote').textContent = 'Deine letzte Zeichnung ist wieder da. Öffne ein Bild oder zeichne weiter.';
+  if (restored) setNote('img.noteRestored');
   else loadDemo();
   if (document.fonts && document.fonts.load) document.fonts.load('16px "Plex Mono"').then(() => redrawAll()).catch(() => {});
   let lastDpr = window.devicePixelRatio;
