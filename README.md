@@ -1,33 +1,37 @@
+English | [Deutsch](README.de.md)
+
 # Dither-Werkstatt
 
-1-Bit- und ASCII-Editor im Browser. Bilder werden live in Braille, Blockzeichen oder ASCII umgerechnet und lassen sich danach von Hand weiterzeichnen.
+1-bit and ASCII editor in the browser. Images are converted live into Braille, block characters or ASCII and can then be refined by hand.
 
 **Live:** https://hjorven.github.io/dither-werkstatt/
 
-## Funktionen
+The interface is in English by default; the **Deutsch / English** button in the top right switches the language (remembered in the browser).
 
-- **7 Zeichensätze:** Braille (2 × 4 Punkte pro Zeichen), Viertelblöcke, Halbblöcke, 1-Bit-Block, Schattierung, ASCII klassisch, ASCII fein
-- **8 Verfahren:** Atkinson, Floyd-Steinberg, Bayer 8 × 8 und 4 × 4, Punktraster, Linienraster, Rauschen, Schwelle
-- **Regler:** Breite in Zeichen, Helligkeit, Kontrast, Gamma, Invertieren
-- **Werkzeuge:** Stift, Radierer, Linie, Rechteck, Füllen, Text, Pipette, Verschieben
-- **Zwei Pinsel:** *Punkt* setzt einzelne Rasterpunkte (z. B. einen Braille-Punkt), *Zeichen* setzt ganze Zeichen
-- **Export:** Text kopieren, `.txt`, `.png` (1 ×, 2 ×, 4 ×), `.svg`
-- Zurück und Vor, automatisches Speichern im Browser, Bild per Ziehen und Ablegen oder Einfügen
-- Läuft komplett lokal, kein Bild verlässt das Gerät
+## Features
 
-## Tastenkürzel
+- **7 character sets:** Braille (2 × 4 dots per character), quarter blocks, half blocks, 1-bit block, shading, ASCII classic, ASCII fine
+- **8 methods:** Atkinson, Floyd-Steinberg, Bayer 8 × 8 and 4 × 4, dot screen, line screen, noise, threshold
+- **Sliders:** width in characters, brightness, contrast, gamma, invert
+- **Tools:** pen, eraser, line, rectangle, fill, text, eyedropper, pan
+- **Two brushes:** *Dot* sets single grid dots (e.g. one Braille dot), *Character* sets whole characters
+- **Export:** copy text, `.txt`, `.png` (1 ×, 2 ×, 4 ×), `.svg`
+- Undo and redo, automatic saving in the browser, open images by drag and drop or paste
+- Runs entirely locally, no image leaves your device
 
-| Taste | Funktion |
+## Keyboard shortcuts
+
+| Key | Function |
 |---|---|
-| `B` `E` `L` `R` `F` `T` `I` `H` | Stift, Radierer, Linie, Rechteck, Füllen, Text, Pipette, Verschieben |
-| `P` | Pinsel zwischen Punkt und Zeichen umschalten |
-| `+` `-` `0` | Vergrößern, Verkleinern, Einpassen |
-| `Strg+Z` / `Strg+Umschalt+Z` | Zurück / Vor |
+| `B` `E` `L` `R` `F` `T` `I` `H` | Pen, eraser, line, rectangle, fill, text, eyedropper, pan |
+| `P` | Toggle brush between dot and character |
+| `+` `-` `0` | Zoom in, zoom out, fit to view |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 
-## Lokal starten
+## Running locally
 
 ```bash
 git clone https://github.com/hjorven/dither-werkstatt.git && cd dither-werkstatt && python3 -m http.server 8000
 ```
 
-Danach http://localhost:8000 öffnen. Kein Build-Schritt, reines HTML, CSS und JavaScript.
+Then open http://localhost:8000. No build step, just plain HTML, CSS and JavaScript.
