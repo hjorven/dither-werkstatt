@@ -57,15 +57,16 @@ dither-werkstatt/
 ├── app.js         character sets, dithering, drawing tools, export, saving
 ├── index.html     toolbar and settings panel
 ├── style.css      layout, colours, phone layout up to 860 px
-├── fonts/         self-hosted WOFF2 fonts
+├── fonts/         self-hosted WOFF2 fonts and their licenses
 ├── docs/          banner for this README
 ├── favicon.svg
+├── LICENSE        MIT
 └── .nojekyll      tells GitHub Pages to serve the files as they are
 ```
 
 ## License
 
-No license yet. All rights reserved by Jorven Heine.
+Released under the [MIT License](LICENSE). The fonts in `fonts/` are under the SIL Open Font License 1.1, see the `OFL-*.txt` files next to them.
 
 ---
 
