@@ -3,7 +3,7 @@
 @font-face { font-family: "Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Inter Tight"; src: url("fonts/inter-tight-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
-/* Gleiche Farbwelt wie das Portfolio: Navy, Papier, Kobalt */
+/* Same colours as the portfolio: navy, paper, cobalt */
 :root {
   --h: 238;
   --ink: hsl(var(--h) 48% 11%);
@@ -41,19 +41,19 @@ button, input, select { font: inherit; color: inherit; }
 a { color: var(--accent-soft); }
 :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
 
-/* Kopfleiste */
+/* Header */
 .bar { height: var(--bar); display: flex; align-items: baseline; gap: 14px; padding: 12px 16px 0; border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
 .bar .home { font: 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--muted); border: 1px solid var(--line); padding: 6px 8px; align-self: center; }
 .bar .home:hover { color: var(--paper); border-color: var(--paper); }
 .bar h1 { margin: 0; font: 400 30px/1 var(--serif); letter-spacing: -.01em; }
 .bar .sub { font: 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
-/* Aufteilung */
+/* Layout */
 .app { display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: calc(100dvh - var(--bar)); }
 .work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .panel { overflow-y: auto; border-left: 1px solid var(--line); padding: 4px 16px 24px; background: var(--ink); }
 
-/* Werkzeugleiste */
+/* Toolbar */
 .tools { display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
 .tools::-webkit-scrollbar { display: none; }
 .group { display: flex; gap: 2px; flex: none; }
@@ -69,7 +69,7 @@ a { color: var(--accent-soft); }
 .tool.small { min-width: 36px; font-size: 16px; letter-spacing: 0; border-color: var(--line); }
 .tool.wide { min-width: 64px; font-size: 11px; }
 
-/* Bühne */
+/* Stage */
 .stage { position: relative; flex: 1; min-height: 0; overflow: auto; display: flex; padding: 24px;
   background: radial-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1.2px) 0 0 / 8px 8px, var(--ink-2); }
 .paper { position: relative; margin: auto; flex: none; box-shadow: 6px 6px 0 var(--accent); line-height: 0; }
@@ -85,7 +85,7 @@ a { color: var(--accent-soft); }
 .status { display: flex; gap: 16px; padding: 8px 12px; border-top: 1px solid var(--line); font: 11px/1.2 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; flex: none; }
 .status .hint { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
 
-/* Seitenleiste */
+/* Side panel */
 .box { padding: 16px 0 18px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
 .box h2 { margin: 0; font: 400 24px/1 var(--serif); display: flex; align-items: baseline; gap: 10px; }
 .box h2 span { font: 10px/1 var(--mono); letter-spacing: .14em; color: var(--accent-soft); min-width: 20px; }
@@ -143,7 +143,7 @@ input[type="range"] { width: 100%; height: 22px; margin: 0; accent-color: var(--
   background: var(--paper); color: var(--ink); padding: 10px 14px; font: 12px var(--mono); box-shadow: 4px 4px 0 var(--accent); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* Handy und Tablet hochkant */
+/* Phones and tablets in portrait */
 @media (max-width: 860px) {
   .app { display: block; height: auto; }
   .work { height: auto; }
