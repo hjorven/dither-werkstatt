@@ -1,36 +1,36 @@
-/* Dither-Werkstatt: 1-Bit- und ASCII-Editor. Reines JavaScript, kein Build-Schritt. */
+/* Dither Workshop: 1-bit and ASCII editor. Plain JavaScript, no build step. */
 (() => {
   'use strict';
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
-  // Eine Zelle ist 8 × 16 Einheiten groß (Verhältnis einer Monospace-Schrift).
+  // One cell is 8 × 16 units (the aspect ratio of a monospace font).
   const BASE_W = 8, BASE_H = 16;
   const ZOOMS = [0.25, 0.375, 0.5, 0.75, 1, 1.5, 2, 3, 4];
   const MAX_COLS = 300, MAX_ROWS = 200;
   const MAX_CANVAS = 8192;
 
-  // ---------- Zeichensätze ----------
+  // ---------- Character sets ----------
   const FINE = '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'. '.split('').reverse().join('');
   const SETS = {
     braille: { name: 'Braille', grid: [2, 4], sample: '⣿⡷⢾⠶⡀' },
-    quad:    { name: 'Viertelblöcke', grid: [2, 2], sample: '▛▜▙▟▚' },
-    half:    { name: 'Halbblöcke', grid: [1, 2], sample: '▀▄█▀▄' },
-    bit:     { name: '1-Bit-Block', ramp: ' █', sample: '█ █ █' },
-    shade:   { name: 'Schattierung', ramp: ' ░▒▓█', sample: '░▒▓█' },
-    ascii:   { name: 'ASCII klassisch', ramp: ' .:-=+*#%@', sample: '.:+*#@' },
-    fine:    { name: 'ASCII fein', ramp: FINE, sample: '\'icXO#M' },
+    quad:    { name: 'Quarter blocks', grid: [2, 2], sample: '▛▜▙▟▚' },
+    half:    { name: 'Half blocks', grid: [1, 2], sample: '▀▄█▀▄' },
+    bit:     { name: '1-bit block', ramp: ' █', sample: '█ █ █' },
+    shade:   { name: 'Shading', ramp: ' ░▒▓█', sample: '░▒▓█' },
+    ascii:   { name: 'ASCII classic', ramp: ' .:-=+*#%@', sample: '.:+*#@' },
+    fine:    { name: 'ASCII fine', ramp: FINE, sample: '\'icXO#M' },
   };
   const gridOf = (key) => SETS[key].grid || [1, 1];
 
-  // Viertelblöcke: Index = TL*8 + TR*4 + BL*2 + BR
+  // Quarter blocks: index = TL*8 + TR*4 + BL*2 + BR
   const QUAD = [' ', '▗', '▖', '▄', '▝', '▐', '▞', '▟', '▘', '▚', '▌', '▙', '▀', '▜', '▛', '█'];
   const QUAD_INDEX = {};
   QUAD.forEach((c, i) => { if (i) QUAD_INDEX[c] = i; });
 
-  // Feinste Auflösung: 2 × 4 Bit pro Zelle, Bit-Index = Zeile * 2 + Spalte
-  const DOT_IDX = [0, 2, 4, 1, 3, 5, 6, 7]; // Braille-Punkt k -> Bit-Index
+  // Finest resolution: 2 × 4 bits per cell, bit index = row * 2 + column
+  const DOT_IDX = [0, 2, 4, 1, 3, 5, 6, 7]; // Braille dot k -> bit index
   const quadToMask = (q) => (q & 8 ? 0x05 : 0) | (q & 4 ? 0x0A : 0) | (q & 2 ? 0x50 : 0) | (q & 1 ? 0xA0 : 0);
   const maskToQuad = (m) => (m & 0x05 ? 8 : 0) | (m & 0x0A ? 4 : 0) | (m & 0x50 ? 2 : 0) | (m & 0xA0 ? 1 : 0);
   function brailleToMask(code) {
@@ -59,7 +59,7 @@
     if (key === 'half') return QUAD[(m & 0x0F ? 12 : 0) | (m & 0xF0 ? 3 : 0)];
     return m ? set.ramp[set.ramp.length - 1] : ' ';
   }
-  // Bit-Maske eines Unterpixels (i, j) im Raster eines Zeichensatzes
+  // Bit mask of sub-pixel (i, j) in a character set's grid
   const REGION = {};
   for (const key of Object.keys(SETS)) {
     const [sx, sy] = gridOf(key);
@@ -78,7 +78,7 @@
   const isBlank = (ch) => ch === ' ' || ch === '⠀';
   const SHADES = { '░': 1, '▒': 2, '▓': 3 };
 
-  // ---------- Zustand ----------
+  // ---------- State ----------
   const S = {
     cols: 100, rows: 40, grid: [],
     set: 'braille', tool: 'pen', brush: 'dot', char: '█',
@@ -88,14 +88,14 @@
   };
   let image = null, imageName = '';
   let undoStack = [], redoStack = [];
-  let adjusting = false; // mehrere Reglerbewegungen = ein Schritt zum Zurücknehmen
-  let rec = null;        // Vorschau von Linie/Rechteck: ursprüngliche Zellen
-  let cursor = null;     // Textcursor {c, r, c0}
+  let adjusting = false; // several slider moves = one undo step
+  let rec = null;        // line/rectangle preview: original cells
+  let cursor = null;     // text cursor {c, r, c0}
   let hover = null;
 
   const blankGrid = (n) => new Array(n).fill(' ');
 
-  // ---------- Zeichnen ----------
+  // ---------- Drawing ----------
   const stage = $('#stage'), cv = $('#cv'), ov = $('#ov');
   const ctx = cv.getContext('2d'), octx = ov.getContext('2d');
   let cw = 8, ch = 16, dpr = 1, pats = {};
@@ -218,7 +218,7 @@
     }
   }
 
-  // ---------- Zurück / Vor ----------
+  // ---------- Undo / redo ----------
   const snap = () => ({ cols: S.cols, rows: S.rows, grid: S.grid.slice() });
   function pushUndo() {
     undoStack.push(snap());
@@ -252,7 +252,7 @@
     $('#redo').disabled = !redoStack.length;
   }
 
-  // ---------- Bild umrechnen ----------
+  // ---------- Image conversion ----------
   function bayer(n) {
     let m = [[0, 2], [3, 1]];
     while (m.length < n) {
@@ -392,25 +392,25 @@
       pushUndo(); adjusting = true;
       convert();
       if (!isDemo) fitZoom();
-      $('#imgNote').textContent = isDemo ? 'Beispielbild geladen. Öffne ein eigenes Bild oder zeichne los.' : `Bild: ${name}`;
+      $('#imgNote').textContent = isDemo ? 'Sample image loaded. Open your own image or start drawing.' : `Image: ${name}`;
       if (done) done();
     };
-    img.onerror = () => toast('Das Bild konnte nicht gelesen werden.');
+    img.onerror = () => toast('Could not read this image.');
     img.src = src;
   }
   function loadFile(file) {
-    if (!file || !/^image\//.test(file.type)) { toast('Bitte eine Bilddatei wählen.'); return; }
+    if (!file || !/^image\//.test(file.type)) { toast('Please choose an image file.'); return; }
     const url = URL.createObjectURL(file);
-    loadImageFrom(url, file.name || 'Bild', false);
+    loadImageFrom(url, file.name || 'Image', false);
   }
 
-  // Beispielbild: beleuchtete Kugel mit Ring auf einem Sockel
+  // Sample image: a lit sphere with a ring, on a pedestal
   function demoImage() {
     const W = 800, H = 520, c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    // Strahlen
+    // Rays
     g.save();
     g.translate(W / 2, 210);
     for (let k = 0; k < 36; k++) {
@@ -423,18 +423,18 @@
       g.beginPath(); g.moveTo(0, 0); g.lineTo(420, -10); g.lineTo(420, 10); g.closePath(); g.fill();
     }
     g.restore();
-    // Ring hinten
+    // Back of the ring
     g.lineWidth = 10; g.strokeStyle = '#8a8a8a';
     g.beginPath(); g.ellipse(W / 2, 210, 210, 52, -0.25, Math.PI, 2 * Math.PI); g.stroke();
-    // Kugel
+    // Sphere
     const s = g.createRadialGradient(W / 2 - 50, 160, 8, W / 2, 210, 140);
     s.addColorStop(0, '#ffffff'); s.addColorStop(0.45, '#9a9a9a'); s.addColorStop(0.85, '#262626'); s.addColorStop(1, '#0c0c0c');
     g.fillStyle = s;
     g.beginPath(); g.arc(W / 2, 210, 140, 0, 2 * Math.PI); g.fill();
-    // Ring vorne
+    // Front of the ring
     g.strokeStyle = '#d8d8d8';
     g.beginPath(); g.ellipse(W / 2, 210, 210, 52, -0.25, 0, Math.PI); g.stroke();
-    // Sockel
+    // Pedestal
     const p = g.createLinearGradient(W / 2 - 160, 0, W / 2 + 160, 0);
     p.addColorStop(0, '#202020'); p.addColorStop(0.3, '#d0d0d0'); p.addColorStop(1, '#151515');
     g.fillStyle = p;
@@ -447,9 +447,9 @@
     S.set = 'braille'; S.algo = 'atkinson'; S.bright = 0; S.contrast = 10; S.gamma = 1; S.invert = false;
     S.imgCols = window.innerWidth < 600 ? 72 : 110;
     syncControls();
-    loadImageFrom(demoImage(), 'Beispiel', true, () => {
-      // Bildunterschrift als normaler Text in die Zeichnung setzen
-      const text = 'DITHER-WERKSTATT';
+    loadImageFrom(demoImage(), 'Sample', true, () => {
+      // Put the caption into the drawing as plain text
+      const text = 'DITHER WORKSHOP';
       const r = S.rows - 2, c0 = Math.max(0, ((S.cols - text.length) / 2) | 0);
       for (let k = 0; k < text.length && c0 + k < S.cols; k++) S.grid[r * S.cols + c0 + k] = text[k];
       redrawAll();
@@ -458,7 +458,7 @@
     });
   }
 
-  // ---------- Werkzeuge ----------
+  // ---------- Tools ----------
   function surface(erase) {
     if (S.brush === 'dot') {
       const [sx, sy] = gridOf(S.set), reg = REGION[S.set];
@@ -650,7 +650,7 @@
     drawOverlay();
   });
 
-  // ---------- Bedienelemente ----------
+  // ---------- Controls ----------
   function setTool(t) {
     S.tool = t;
     $$('.tool[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
@@ -658,8 +658,8 @@
     stage.classList.toggle('text', t === 'text');
     if (t !== 'text') { cursor = null; kbd.blur(); }
     const hints = {
-      pen: 'Ziehen zum Zeichnen', erase: 'Ziehen zum Radieren', line: 'Ziehen für eine Linie', rect: 'Ziehen für ein Rechteck',
-      fill: 'Tippen füllt die Fläche', text: 'Tippen setzt den Cursor, dann schreiben', pick: 'Tippen übernimmt das Zeichen', pan: 'Ziehen verschiebt die Ansicht',
+      pen: 'Drag to draw', erase: 'Drag to erase', line: 'Drag for a line', rect: 'Drag for a rectangle',
+      fill: 'Tap to fill the area', text: 'Tap to place the cursor, then type', pick: 'Tap to pick up a character', pan: 'Drag to move the view',
     };
     $('#stHint').textContent = hints[t] || '';
     drawOverlay();
@@ -670,8 +670,8 @@
     $$('[data-brush]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.brush === b)));
     const [sx, sy] = gridOf(S.set);
     $('#brushNote').textContent = b === 'dot'
-      ? `Punkt setzt einzelne Rasterpunkte im Zeichensatz ${SETS[S.set].name} (${sx} × ${sy} pro Zeichen).`
-      : 'Zeichen setzt das gewählte Zeichen in ganze Zellen.';
+      ? `Dot sets single grid dots in the ${SETS[S.set].name} set (${sx} × ${sy} per character).`
+      : 'Character puts the chosen character into whole cells.';
     $('#chars').classList.toggle('off', b === 'dot');
     savePrefs();
   }
@@ -708,9 +708,9 @@
     for (const c of PALETTE) {
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.c = c; b.setAttribute('role', 'radio');
-      b.title = `Zeichen ${c}`;
+      b.title = `Character ${c}`;
       if (QUAD_INDEX[c] !== undefined || SHADES[c]) {
-        // Blockzeichen selbst zeichnen, damit sie unabhängig von der Schrift gleich aussehen
+        // Draw block characters by hand so they look the same in every font
         const k = document.createElement('canvas');
         k.width = 16; k.height = 32;
         const g = k.getContext('2d');
@@ -724,11 +724,11 @@
   }
 
   const PRESETS = [
-    ['Nacht', '#e9ebfb', '#10112c'],
-    ['Kobalt', '#ffffff', '#2424ff'],
-    ['Papier', '#14152e', '#f1eee4'],
+    ['Night', '#e9ebfb', '#10112c'],
+    ['Cobalt', '#ffffff', '#2424ff'],
+    ['Paper', '#14152e', '#f1eee4'],
     ['Terminal', '#6dff8a', '#07110a'],
-    ['Bernstein', '#ffb000', '#140c00'],
+    ['Amber', '#ffb000', '#140c00'],
     ['Magenta', '#ff2e93', '#0e0718'],
   ];
   function buildPresets() {
@@ -748,7 +748,7 @@
     $('#fg').value = f; $('#bg').value = b;
     $$('#presets button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.f === f && x.dataset.b === b)));
     redrawAll();
-    if (flipped && image && adjusting) convert(); // helle und dunkle Tinte: Bild passend neu rechnen
+    if (flipped && image && adjusting) convert(); // light and dark ink swapped: convert the image again
     savePrefs();
   }
 
@@ -796,13 +796,13 @@
     const g = blankGrid(nc * nr);
     for (let r = 0; r < Math.min(nr, S.rows); r++) for (let c = 0; c < Math.min(nc, S.cols); c++) g[r * nc + c] = S.grid[r * S.cols + c];
     S.cols = nc; S.rows = nr; S.grid = g; image = null; adjusting = false;
-    $('#imgNote').textContent = 'Auch per Ziehen und Ablegen oder Einfügen (Strg+V).';
+    $('#imgNote').textContent = 'You can also drag and drop or paste (Ctrl+V).';
     layout(); syncSizeInputs(); scheduleSave();
   });
   $('#clear').addEventListener('click', () => {
     pushUndo();
     S.grid = blankGrid(S.cols * S.rows); image = null; adjusting = false;
-    $('#imgNote').textContent = 'Leere Leinwand. Mit Zurück kommt das Bild wieder.';
+    $('#imgNote').textContent = 'Canvas cleared. Undo brings the image back.';
     redrawAll(); scheduleSave();
   });
 
@@ -819,7 +819,7 @@
     const narrow = window.innerWidth <= 860;
     let z = aw / (S.cols * BASE_W);
     if (!narrow) z = Math.min(z, (ah * 1.6) / (S.rows * BASE_H));
-    // Auf ganze Gerätepixel pro Zelle runden, damit das Raster scharf bleibt
+    // Round to whole device pixels per cell so the grid stays sharp
     const d = Math.min(window.devicePixelRatio || 1, 3);
     z = Math.max(ZOOMS[0], Math.min(4, Math.floor(z * BASE_W * d) / (BASE_W * d)));
     setZoom(z);
@@ -849,11 +849,11 @@
   const stamp = () => 'dither-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
   $('#copyTxt').addEventListener('click', async () => {
     const t = asText();
-    try { await navigator.clipboard.writeText(t); toast('Text kopiert.'); }
+    try { await navigator.clipboard.writeText(t); toast('Text copied.'); }
     catch (e) {
       const ta = document.createElement('textarea');
       ta.value = t; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast('Text kopiert.'); } catch (_) { toast('Kopieren nicht möglich, nutze .txt.'); }
+      try { document.execCommand('copy'); toast('Text copied.'); } catch (_) { toast('Copy failed, use .txt instead.'); }
       ta.remove();
     }
   });
@@ -877,7 +877,7 @@
     const W = S.cols * BASE_W, H = S.rows * BASE_H;
     let blocks = '', dots = '', shades = { '░': '', '▒': '', '▓': '' }, texts = '';
     for (let r = 0; r < S.rows; r++) {
-      // Blockzeichen: pro Halbzeile zusammenhängende Läufe zu einem Pfad zusammenfassen
+      // Block characters: merge connected runs in each half row into one path
       for (let half = 0; half < 2; half++) {
         let run = -1;
         const flush = (end) => { if (run >= 0) { blocks += `M${run * 4} ${r * 16 + half * 8}h${(end - run) * 4}v8h-${(end - run) * 4}z`; run = -1; } };
@@ -928,11 +928,11 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
   }
   $('#saveSvg').addEventListener('click', () => download(new Blob([asSvg()], { type: 'image/svg+xml' }), stamp() + '.svg'));
 
-  // ---------- Status, Hinweise ----------
+  // ---------- Status bar, toasts ----------
   function updateStatus(p) {
-    $('#stSize').textContent = `${S.cols} × ${S.rows} Zeichen`;
+    $('#stSize').textContent = `${S.cols} × ${S.rows} characters`;
     $('#stSet').textContent = SETS[S.set].name;
-    $('#stPos').textContent = p && p.inside ? `Spalte ${p.c + 1}, Zeile ${p.r + 1}` : '–';
+    $('#stPos').textContent = p && p.inside ? `Column ${p.c + 1}, row ${p.r + 1}` : '–';
   }
   let toastTimer = 0;
   function toast(msg) {
@@ -943,7 +943,7 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
     toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
   }
 
-  // ---------- Tastatur, Einfügen, Ablegen ----------
+  // ---------- Keyboard, paste, drop ----------
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -975,20 +975,20 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
     if (f) loadFile(f);
   });
 
-  // ---------- Speichern im Browser ----------
+  // ---------- Saving in the browser ----------
   const KEY = 'dither-werkstatt-v1';
   let saveTimer = 0;
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(KEY + ':grid', JSON.stringify({ cols: S.cols, rows: S.rows, grid: S.grid.join('') })); } catch (e) { /* voll oder gesperrt */ }
+      try { localStorage.setItem(KEY + ':grid', JSON.stringify({ cols: S.cols, rows: S.rows, grid: S.grid.join('') })); } catch (e) { /* storage full or blocked */ }
     }, 400);
   }
   function savePrefs() {
     try {
       const { set, tool, brush, char, fg, bg, zoom, imgCols, algo, bright, contrast, gamma, invert, pngScale } = S;
       localStorage.setItem(KEY + ':prefs', JSON.stringify({ set, tool, brush, char, fg, bg, zoom, imgCols, algo, bright, contrast, gamma, invert, pngScale }));
-    } catch (e) { /* egal */ }
+    } catch (e) { /* not critical */ }
   }
   function loadSaved() {
     let ok = false;
@@ -1023,7 +1023,7 @@ ${texts ? `<g fill="${f}" font-family="IBM Plex Mono, ui-monospace, Menlo, Conso
   $('#zoomLabel').textContent = Math.round(S.zoom * 100) + ' %';
   layout();
   updateHistoryButtons();
-  if (restored) $('#imgNote').textContent = 'Deine letzte Zeichnung ist wieder da. Öffne ein Bild oder zeichne weiter.';
+  if (restored) $('#imgNote').textContent = 'Your last drawing is back. Open an image or keep drawing.';
   else loadDemo();
   if (document.fonts && document.fonts.load) document.fonts.load('16px "Plex Mono"').then(() => redrawAll()).catch(() => {});
   let lastDpr = window.devicePixelRatio;
